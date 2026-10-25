@@ -1,10 +1,11 @@
+import {bubbleTable} from '../bubble/math.ts';
 import type {Project,Row} from '../series/model.ts';
 import {raceTable} from './math.ts';
-import type {RaceTable} from './math.ts';
-export const playerMarkup=():string=>`<div class="race-controls" id="race-controls" role="group" aria-label="کنترل زمان مسابقه"><div class="race-buttons"><button id="race-prev" aria-label="دورهٔ قبل">→</button><button id="race-play" aria-pressed="false">پخش</button><button id="race-next" aria-label="دورهٔ بعد">←</button><button id="race-reset">از ابتدا</button></div><label class="race-seek"><span class="sr-only">زمان مسابقه</span><input id="race-position" type="range" min="0" max="1" step="0.01" value="0" aria-label="زمان مسابقه"><output id="race-period"></output></label></div>`;
+
+export const playerMarkup=():string=>`<div class="race-controls" id="race-controls" role="group" aria-label="کنترل زمان نمودار"><div class="race-buttons"><button id="race-prev" aria-label="دورهٔ قبل">→</button><button id="race-play" aria-pressed="false">پخش</button><button id="race-next" aria-label="دورهٔ بعد">←</button><button id="race-reset">از ابتدا</button></div><label class="race-seek"><span class="sr-only">زمان نمودار</span><input id="race-position" type="range" min="0" max="1" step="0.01" value="0" aria-label="زمان نمودار"><output id="race-period"></output></label></div>`;
 export class RacePlayer{
   private playing=false;private raf=0;private last=0;private painted=0;private busy=false;
-  private rows:Row[]|undefined;private policy='';private table:RaceTable|undefined;
+  private rows:Row[]|undefined;private policy='';private table:{periods:string[]}|undefined;
   private play:HTMLButtonElement;private range:HTMLInputElement;private output:HTMLOutputElement;
   constructor(private root:HTMLElement,private project:()=>Project,private svg:()=>SVGSVGElement|undefined,private commit:()=>void){
     this.play=root.querySelector('#race-play')!;this.range=root.querySelector('#race-position')!;this.output=root.querySelector('#race-period')!;
@@ -15,14 +16,14 @@ export class RacePlayer{
     this.range.oninput=()=>{const position=Number(this.range.value);this.stop();this.project().settings.racePosition=position;this.paint();};this.range.onchange=()=>this.commit();
     document.addEventListener('visibilitychange',()=>{if(document.hidden)this.stop(true);});
   }
-  private data():RaceTable{
-    const p=this.project();if(!this.table||this.rows!==p.rows||this.policy!==p.settings.raceMissing){this.rows=p.rows;this.policy=p.settings.raceMissing;this.table=raceTable(p.rows,this.policy);}return this.table;
+  private data():{periods:string[]}{
+    const p=this.project();if(!this.table||this.rows!==p.rows||this.policy!==p.settings.raceMissing){this.rows=p.rows;this.policy=p.settings.raceMissing;this.table=p.kind==='animated-bubble'?bubbleTable(p.rows):raceTable(p.rows,this.policy);}return this.table;
   }
   refresh():void{
     const table=this.data(),s=this.project().settings;s.racePosition=Math.max(0,Math.min(table.periods.length-1,s.racePosition));
     this.range.max=String(table.periods.length-1);this.range.value=String(s.racePosition);
     const index=Math.floor(s.racePosition),t=s.racePosition-index,label=t===0?table.periods[index]:`${table.periods[index]} تا ${table.periods[Math.min(index+1,table.periods.length-1)]}`;
-    this.output.textContent=label;this.range.setAttribute('aria-valuetext',label);this.play.textContent=this.playing?'توقف':'پخش';this.play.setAttribute('aria-pressed',String(this.playing));
+    this.output.textContent=s.digits==='fa'?label.replace(/\d/g,c=>'۰۱۲۳۴۵۶۷۸۹'[Number(c)]):label;this.range.setAttribute('aria-valuetext',label);this.play.textContent=this.playing?'توقف':'پخش';this.play.setAttribute('aria-pressed',String(this.playing));
     const disabled=this.busy||!this.svg();this.root.querySelectorAll<HTMLInputElement|HTMLButtonElement>('input,button').forEach(el=>el.disabled=disabled);
     this.root.querySelector<HTMLButtonElement>('#race-prev')!.disabled=disabled||s.racePosition===0;
     this.root.querySelector<HTMLButtonElement>('#race-next')!.disabled=disabled||s.racePosition===table.periods.length-1;

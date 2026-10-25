@@ -1,0 +1,8 @@
+import {writeFile} from 'node:fs/promises';import {resolve} from 'node:path';
+import {arc} from 'd3-shape';
+import {initial,colorFor} from '../shared/series/model.ts';import {bubbleTable,bubbleFrame} from '../shared/bubble/math.ts';import {roseSectors} from '../shared/rose/math.ts';import {root} from './run.mjs';
+const wrap=c=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 324">${c}</svg>`;
+const p=initial('animated-bubble'),table=bubbleTable(p.rows),scale=(v,d,a,b)=>a+(v-d[0])/(d[1]-d[0])*(b-a),x=v=>scale(v,table.xDomain,65,545),y=v=>scale(v,table.yDomain,272,32);
+await writeFile(resolve(root,'public/previews/animated-bubble.svg'),wrap(`${[0,1,2,3,4].map(i=>`<path d="M65 ${40+i*58}H555M${65+i*122} 30V277" stroke="#aebfb4" stroke-opacity=".25"/>`).join('')}${table.entities.map(e=>`<path d="${e.values.map((v,i)=>`${i?'L':'M'}${x(v.x)} ${y(v.y)}`).join('')}" fill="none" stroke="${colorFor(p,e.group)}" stroke-width="2" stroke-opacity=".3"/>`).join('')}${bubbleFrame(table,3).points.map(v=>`<circle cx="${x(v.x)}" cy="${y(v.y)}" r="${27*Math.sqrt(v.size/table.maxSize)}" fill="${colorFor(p,v.group)}" fill-opacity=".8" stroke="#faf9f5" stroke-width="1.5"/>`).join('')}`));
+const rose=initial('rose');await writeFile(resolve(root,'public/previews/rose.svg'),wrap(roseSectors(rose.rows,18,142).map(s=>`<path transform="translate(300 162)" d="${arc().innerRadius(18).outerRadius(s.radius).startAngle(s.start).endAngle(s.end)({})}" fill="${colorFor(rose,s.row.group)}" stroke="#faf9f5" stroke-width="1.5"/>`).join('')));
+console.log('Bubble and Rose previews generated from studio samples.');

@@ -602,5 +602,66 @@
     ],
     "entry": "/studios/ternary/index.html",
     "preview": "/previews/ternary.svg"
+  },
+  {
+    "id": "animated-bubble",
+    "title": "حبابی متحرک",
+    "englishTitle": "Animated Bubble Chart",
+    "category": "time",
+    "categoryLabel": "روند زمانی",
+    "useCase": "چند شاخص را در گذر زمان دنبال کنید",
+    "description": "جای حباب دو شاخص، مساحت آن اندازه و رنگ گروه را نشان می‌دهد؛ تغییرات را با زمان‌نما و پخش متحرک روایت کنید.",
+    "tags": [
+      "حبابی",
+      "متحرک",
+      "پراکندگی",
+      "زمان",
+      "bubble",
+      "animated",
+      "gapminder"
+    ],
+    "formats": [
+      "SVG",
+      "PNG",
+      "JPG",
+      "WebM"
+    ],
+    "inputs": "Excel، CSV، JSON و ورود دستی",
+    "directory": "apps/animated-bubble",
+    "buildArgs": [
+      "--base=/studios/animated-bubble/"
+    ],
+    "entry": "/studios/animated-bubble/index.html",
+    "preview": "/previews/animated-bubble.svg"
+  },
+  {
+    "id": "rose",
+    "title": "گل رز",
+    "englishTitle": "Rose / Nightingale Chart",
+    "category": "comparison",
+    "categoryLabel": "مقایسه",
+    "useCase": "مقدارها را در گلبرگ‌ها مقایسه کنید",
+    "description": "گلبرگ‌هایی با زاویهٔ برابر و مساحت متناسب با مقدار؛ فروش ماهانه، هزینهٔ بخش‌ها یا الگوهای فصلی را به تصویر بکشید.",
+    "tags": [
+      "رز",
+      "نایتینگل",
+      "گلبرگ",
+      "فصلی",
+      "rose",
+      "nightingale",
+      "polar"
+    ],
+    "formats": [
+      "SVG",
+      "PNG",
+      "JPG"
+    ],
+    "inputs": "Excel، CSV، JSON و ورود دستی",
+    "directory": "apps/rose",
+    "buildArgs": [
+      "--base=/studios/rose/"
+    ],
+    "entry": "/studios/rose/index.html",
+    "preview": "/previews/rose.svg"
   }
 ]

@@ -1,3 +1,5 @@
+import {bubbleInfo} from '../bubble/controls.ts';
+import {roseInfo} from '../rose/controls.ts';
 import {calendarInfo} from '../calendar/controls.ts';
 import {ternaryInfo} from '../ternary/controls.ts';
 import {networkInfo} from '../network/controls.ts';
@@ -14,6 +16,8 @@ interface Controls {
   toggle:(label:string,key:keyof Settings)=>string;
 }
 export function editorInfo(kind:Kind):{noun:string;samples:[string,string];help:string;columns:string[];keys:(keyof Row)[];guide:string}{
+  if(kind==='animated-bubble')return bubbleInfo();
+  if(kind==='rose')return roseInfo();
   if(kind==='calendar-heatmap')return calendarInfo();
   if(kind==='ternary')return ternaryInfo();
   if(kind==='network')return networkInfo();

@@ -1,3 +1,6 @@
+import {bubbleTable,bubbleFrame} from '../bubble/math.ts';
+import {paintBubble} from '../bubble/runtime.ts';
+import type {BubbleView} from '../bubble/runtime.ts';
 import type {Project} from '../series/model.ts';
 import type {RaceView} from './race-runtime.ts';
 import {paintRace} from './race-runtime.ts';
@@ -25,13 +28,16 @@ seek.oninput=()=>{pause();position=Number(seek.value);show();};document.querySel
 export async function raceVideo(content:string,project:Project,progress:(value:number)=>void,signal:AbortSignal):Promise<Blob>{
   if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream)throw Error('این مرورگر خروجی WebM را پشتیبانی نمی‌کند؛ از Chrome یا Edge استفاده کنید.');
   const mime=['video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'].find(v=>MediaRecorder.isTypeSupported(v));if(!mime)throw Error('کدک WebM در این مرورگر موجود نیست.');
-  const table=raceTable(project.rows,project.settings.raceMissing),duration=(table.periods.length-1)*project.settings.raceDuration*1000;
+  const bubble=project.kind==='animated-bubble',table=bubble?bubbleTable(project.rows):raceTable(project.rows,project.settings.raceMissing),duration=(table.periods.length-1)*project.settings.raceDuration*1000;
   if(duration>60000)throw Error('ویدیو حداکثر ۶۰ ثانیه است؛ زمان هر دوره را کمتر یا تعداد دوره‌ها را محدود کنید.');
-  const {svg,view}=scene(content),s=project.settings,scale=Math.min(1,1280/s.width,1280/s.height),canvas=document.createElement('canvas');
+  const svg=new DOMParser().parseFromString(content,'image/svg+xml').documentElement as unknown as SVGSVGElement;
+  const bubbleView=bubble?JSON.parse(svg.getAttribute('data-bubble-view')??'null') as BubbleView:null,view=bubble?null:scene(content).view;
+  if(bubble&&!bubbleView)throw Error('تنظیمات انیمیشن موجود نیست.');
+  const s=project.settings,scale=Math.min(1,1280/s.width,1280/s.height),canvas=document.createElement('canvas');
   canvas.width=Math.round(s.width*scale);canvas.height=Math.round(s.height*scale);
   const ctx=canvas.getContext('2d');if(!ctx)throw Error('ساخت بوم ویدیو ممکن نیست.');
   const draw=async(position:number):Promise<void>=>{
-    paintRace(svg,raceFrame(table,position,s.raceScale),view);
+    if(bubble&&bubbleView){const data=table as ReturnType<typeof bubbleTable>;paintBubble(svg,bubbleFrame(data,position),bubbleView,data);}else if(view)paintRace(svg,raceFrame(table as ReturnType<typeof raceTable>,position,s.raceScale),view);
     const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml;charset=utf-8'}));
     try{const image=new Image();image.src=url;await image.decode();ctx.fillStyle=s.background;ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(image,0,0,canvas.width,canvas.height);}finally{URL.revokeObjectURL(url);}
   };
@@ -45,6 +51,12 @@ export async function raceVideo(content:string,project:Project,progress:(value:n
       if(t===1)break;await new Promise<void>(resolve=>setTimeout(resolve,40));
     }
     await new Promise<void>(resolve=>setTimeout(resolve,250));recorder.stop();const blob=await finished;
-    if(blob.size<1000)throw Error('ویدیو دادهٔ کافی ندارد؛ دوباره تلاش کنید.');return blob;
+    // A short, sparse VP9 recording can legitimately be smaller than 1 KB.
+    // Decode its first frame instead of rejecting a valid file by byte count.
+    if(blob.size<1000){
+      const url=URL.createObjectURL(blob),video=document.createElement('video');video.muted=true;video.preload='auto';
+      try{const valid=await new Promise<boolean>(resolve=>{const timer=setTimeout(()=>resolve(false),8000);const finish=(ok:boolean):void=>{clearTimeout(timer);resolve(ok);};video.onloadeddata=()=>finish(video.videoWidth>0&&video.videoHeight>0);video.onerror=()=>finish(false);video.src=url;video.load();});if(!valid)throw Error('ویدیو دادهٔ کافی ندارد؛ دوباره تلاش کنید.');}
+      finally{video.removeAttribute('src');video.load();URL.revokeObjectURL(url);}
+    }return blob;
   }finally{if(recorder.state!=='inactive')recorder.stop();await finished;stream.getTracks().forEach(track=>track.stop());}
 }
