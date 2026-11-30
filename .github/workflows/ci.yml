@@ -1,7 +1,7 @@
 name: Build and verify
 on:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
   pull_request:
 permissions:
   contents: read
@@ -19,6 +19,13 @@ jobs:
       - run: npm run check
       - run: npm run test:studios
       - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run verify:new-studios
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: studio-browser-qa
+          path: outputs/browser-qa
       - uses: actions/upload-artifact@v4
         with:
           name: nemoodarestan-dist

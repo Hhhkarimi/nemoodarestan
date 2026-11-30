@@ -1,3 +1,7 @@
+import {pictogramSamples,validatePictogramRows,pictogramParts} from '../pictogram/math.ts';
+import {parseSymbols,iconChoices,symbols} from '../pictogram/icons.ts';
+import type {SymbolAsset} from '../pictogram/icons.ts';
+import {upSetSamples,validateUpSetRows,upSetSets,upSetTable} from '../upset/math.ts';
 import {bubbleSamples,validateBubbleRows,validateBubbleSettings,bubbleTable} from '../bubble/math.ts';
 import {roseSamples,validateRoseRows} from '../rose/math.ts';
 import {calendarSamples,validateCalendarRows} from '../calendar/math.ts';
@@ -10,7 +14,7 @@ import { comparisonSamples, validateComparisonRows, validateComparisonData } fro
 import { businessSamples, validateBusinessRows, validateBusinessData } from '../business/math.ts';
 import {motionSamples,validateMotionRows,raceTable} from '../motion/math.ts';
 import {parseLogos} from '../motion/data.ts';
-export type Kind = 'animated-bubble' | 'rose' | 'calendar-heatmap' | 'ternary' | 'network' | 'waterfall' | 'waffle' | 'parallel-coordinates' | 'streamgraph' | 'ridgeline' | 'sunburst' | 'spiral-heatmap' | 'bump' | 'beeswarm' | 'marimekko' | 'dumbbell' | 'bar-chart-race' | 'circle-packing';
+export type Kind = 'pictogram' | 'upset' | 'animated-bubble' | 'rose' | 'calendar-heatmap' | 'ternary' | 'network' | 'waterfall' | 'waffle' | 'parallel-coordinates' | 'streamgraph' | 'ridgeline' | 'sunburst' | 'spiral-heatmap' | 'bump' | 'beeswarm' | 'marimekko' | 'dumbbell' | 'bar-chart-race' | 'circle-packing';
 export interface Row { x: string; group: string; value: number; second?: number; axis?:string;third?:number;size?:number }
 export interface NetworkNode {id:string;group:string;size:number;x?:number;y?:number}
 export interface CustomFont { id: string; name: string; dataUrl: string; format: 'woff2' | 'woff' | 'truetype' | 'opentype' }
@@ -42,9 +46,11 @@ export interface Settings {
   calendarView:string;calendarYear:string;calendarMonth:number;calendarWeekStart:string;calendarColumns:number;calendarGap:number;calendarCellText:string;calendarWeekend:boolean;
   ternaryA:string;ternaryB:string;ternaryC:string;ternaryAColor:string;ternaryBColor:string;ternaryCColor:string;ternaryNormalize:boolean;ternaryOrder:string;ternaryGridStep:number;ternarySizeMode:string;ternaryLabels:string;
   bubbleX:string;bubbleY:string;bubbleXScale:string;bubbleYScale:string;bubbleRadius:number;bubbleLabels:string;bubbleTrails:boolean;roseGap:number;roseSort:string;roseLabels:string;
+  pictogramAutoUnit:boolean;pictogramUnit:number;pictogramIcon:string;pictogramColumns:number;pictogramPanels:number;pictogramSize:number;pictogramGap:number;pictogramSort:string;pictogramEmpty:boolean;pictogramEmptyColor:string;pictogramIcons:string;
+  upsetSort:string;upsetSetSort:string;upsetTopN:number;upsetMinSize:number;upsetMinDegree:number;upsetMaxDegree:number;upsetShowEmpty:boolean;upsetBarColor:string;upsetInactiveColor:string;upsetDotRadius:number;upsetBarGap:number;
   packSort:string; packPadding:number; packLabels:string; showContainers:boolean;
 }
-export interface Project { version: 1; kind: Kind; rows: Row[]; settings: Settings; fonts: CustomFont[]; colors: Record<string, string>; logos?:Record<string,string>;nodes?:NetworkNode[] }
+export interface Project { version: 1; kind: Kind; rows: Row[]; settings: Settings; fonts: CustomFont[]; colors: Record<string, string>; logos?:Record<string,string>;nodes?:NetworkNode[];icons?:Record<string,SymbolAsset> }
 export const palettes: Record<string, string[]> = {
   ocean: ['#168879','#55ad96','#4d8cb5','#e9b754','#9786ba','#dc8972','#5697a4','#758aa8'],
   forest: ['#285943','#4e8262','#78a279','#a3bb83','#c9d6a5','#dca96b','#a97453'],
@@ -54,6 +60,8 @@ export const palettes: Record<string, string[]> = {
   mono: ['#1f524d','#326f65','#4b8b7d','#70a995','#97c2aa','#bfd8c0']
 };
 export const metadata: Record<Kind, { title: string; english: string; category: string }> = {
+  pictogram:{title:'تصویری استودیو',english:'PICTOGRAM / ISOTYPE STUDIO',category:'مقدارها در آیکون‌های تکرارشونده'},
+  upset:{title:'اشتراک مجموعه‌ها استودیو',english:'UPSET PLOT STUDIO',category:'هم‌پوشانی دقیق چند مجموعه'},
   'animated-bubble':{title:'حبابی متحرک استودیو',english:'ANIMATED BUBBLE STUDIO',category:'چند شاخص در گذر زمان'},
   rose:{title:'گل رز استودیو',english:'ROSE / NIGHTINGALE STUDIO',category:'مقایسهٔ مقدارها در گلبرگ‌ها'},
   'calendar-heatmap':{title:'تقویم حرارتی استودیو',english:'CALENDAR HEATMAP STUDIO',category:'مقدار هر روز در تقویم'},
@@ -81,13 +89,13 @@ export function numberValue(input: unknown): number {
 export const hex = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v);
 export function defaults(kind: Kind): Settings {
   return {
-    title: ({'animated-bubble':'رشد کشورها در گذر زمان',rose:'فروش در دوازده ماه','calendar-heatmap':'نبض فعالیت در یک سال',ternary:'ترکیب هزینهٔ محصولات',network:'شبکهٔ همکاری تیم‌ها',waterfall:'از درآمد تا سود خالص',waffle:'ترکیب هزینهٔ خانوار','parallel-coordinates':'مقایسهٔ دوازده محصول',streamgraph:'توجه مخاطبان در طول سال',ridgeline:'توزیع زمان پاسخ‌گویی',sunburst:'ترکیب فروش در بازارها','spiral-heatmap':'نبض فعالیت در طول زمان',bump:'رقابت برندها در شش ماه',beeswarm:'قیمت محصولات در سه دسته',marimekko:'سهم برندها در بازار استان‌ها',dumbbell:'فروش استان‌ها؛ قبل و بعد','bar-chart-race':'رقابت برندها در گذر ماه‌ها','circle-packing':'ترکیب فروش در دایره‌ها'})[kind],
-    subtitle: ({'animated-bubble':'جای حباب: دو شاخص؛ مساحت: جمعیت · داده‌های ساختگی',rose:'مساحت گلبرگ: مقدار فروش · داده‌های نمونه','calendar-heatmap':'هر خانه یک روز؛ رنگ نشان‌دهندهٔ مقدار · داده‌های نمونه',ternary:'هر نقطه یک محصول؛ سه مؤلفهٔ هزینه · داده‌های نمونه',network:'هر گره یک عضو؛ ضخامت خط وزن همکاری · داده‌های نمونه',waterfall:'تغییرها و جمع‌های میانی · داده‌های نمونه',waffle:'سهم دسته‌ها از کل · داده‌های نمونه','parallel-coordinates':'پنج شاخص؛ هر مسیر یک محصول · داده‌های نمونه',streamgraph:'روند کانال‌های ارتباطی · داده‌های نمونه',ridgeline:'مقایسهٔ شش تیم · داده‌های نمونه',sunburst:'از بازار تا دسته و محصول · داده‌های نمونه','spiral-heatmap':'هر خانه یک روز؛ هر دور ۳۰ روز · داده‌های نمونه',bump:'رتبهٔ فروش؛ مقدار بزرگ‌تر بهتر است · داده‌های نمونه',beeswarm:'هر نقطه یک محصول · داده‌های نمونه',marimekko:'عرض ستون: اندازهٔ بازار؛ ارتفاع بخش: سهم برند · داده‌های نمونه',dumbbell:'مقایسهٔ دو دوره در هفت استان · داده‌های نمونه','bar-chart-race':'فروش هشت برند در هشت ماه · داده‌های نمونه','circle-packing':'از بازار تا دسته و محصول · داده‌های نمونه'})[kind],
-    unit: ({'animated-bubble':'میلیون نفر',rose:'میلیون تومان','calendar-heatmap':'فعالیت',ternary:'',network:'همکاری',waterfall:'میلیون تومان',waffle:'واحد','parallel-coordinates':'',streamgraph:'هزار بازدید',ridgeline:'دقیقه',sunburst:'میلیون تومان','spiral-heatmap':'فعالیت',bump:'امتیاز فروش',beeswarm:'میلیون تومان',marimekko:'میلیون تومان',dumbbell:'میلیون تومان','bar-chart-race':'میلیون تومان','circle-packing':'میلیون تومان'})[kind], fontFamily: 'Vazirmatn',
+    title: ({pictogram:'مشارکت در فعالیت‌های داوطلبانه',upset:'مخاطبان مشترک شبکه‌های اجتماعی','animated-bubble':'رشد کشورها در گذر زمان',rose:'فروش در دوازده ماه','calendar-heatmap':'نبض فعالیت در یک سال',ternary:'ترکیب هزینهٔ محصولات',network:'شبکهٔ همکاری تیم‌ها',waterfall:'از درآمد تا سود خالص',waffle:'ترکیب هزینهٔ خانوار','parallel-coordinates':'مقایسهٔ دوازده محصول',streamgraph:'توجه مخاطبان در طول سال',ridgeline:'توزیع زمان پاسخ‌گویی',sunburst:'ترکیب فروش در بازارها','spiral-heatmap':'نبض فعالیت در طول زمان',bump:'رقابت برندها در شش ماه',beeswarm:'قیمت محصولات در سه دسته',marimekko:'سهم برندها در بازار استان‌ها',dumbbell:'فروش استان‌ها؛ قبل و بعد','bar-chart-race':'رقابت برندها در گذر ماه‌ها','circle-packing':'ترکیب فروش در دایره‌ها'})[kind],
+    subtitle: ({pictogram:'هر آیکون، تعداد ثابتی مشارکت‌کننده · داده‌های نمونه',upset:'هر ستون یک ترکیب دقیق از عضویت‌ها · داده‌های نمونه','animated-bubble':'جای حباب: دو شاخص؛ مساحت: جمعیت · داده‌های ساختگی',rose:'مساحت گلبرگ: مقدار فروش · داده‌های نمونه','calendar-heatmap':'هر خانه یک روز؛ رنگ نشان‌دهندهٔ مقدار · داده‌های نمونه',ternary:'هر نقطه یک محصول؛ سه مؤلفهٔ هزینه · داده‌های نمونه',network:'هر گره یک عضو؛ ضخامت خط وزن همکاری · داده‌های نمونه',waterfall:'تغییرها و جمع‌های میانی · داده‌های نمونه',waffle:'سهم دسته‌ها از کل · داده‌های نمونه','parallel-coordinates':'پنج شاخص؛ هر مسیر یک محصول · داده‌های نمونه',streamgraph:'روند کانال‌های ارتباطی · داده‌های نمونه',ridgeline:'مقایسهٔ شش تیم · داده‌های نمونه',sunburst:'از بازار تا دسته و محصول · داده‌های نمونه','spiral-heatmap':'هر خانه یک روز؛ هر دور ۳۰ روز · داده‌های نمونه',bump:'رتبهٔ فروش؛ مقدار بزرگ‌تر بهتر است · داده‌های نمونه',beeswarm:'هر نقطه یک محصول · داده‌های نمونه',marimekko:'عرض ستون: اندازهٔ بازار؛ ارتفاع بخش: سهم برند · داده‌های نمونه',dumbbell:'مقایسهٔ دو دوره در هفت استان · داده‌های نمونه','bar-chart-race':'فروش هشت برند در هشت ماه · داده‌های نمونه','circle-packing':'از بازار تا دسته و محصول · داده‌های نمونه'})[kind],
+    unit: ({pictogram:'نفر',upset:'نفر','animated-bubble':'میلیون نفر',rose:'میلیون تومان','calendar-heatmap':'فعالیت',ternary:'',network:'همکاری',waterfall:'میلیون تومان',waffle:'واحد','parallel-coordinates':'',streamgraph:'هزار بازدید',ridgeline:'دقیقه',sunburst:'میلیون تومان','spiral-heatmap':'فعالیت',bump:'امتیاز فروش',beeswarm:'میلیون تومان',marimekko:'میلیون تومان',dumbbell:'میلیون تومان','bar-chart-race':'میلیون تومان','circle-packing':'میلیون تومان'})[kind], fontFamily: 'Vazirmatn',
     titleSize: 28, subtitleSize: 15, fontSize: 14, legendSize: 13,
     width: 1200, height: 760, palette: 'ocean', background: '#ffffff', textColor: '#263d45',
-    opacity: .87, strokeWidth: 1, showLegend: true, showLabels: true, showGrid: ['ternary','rose','animated-bubble'].includes(kind),
-    showAxes: true, showValues: ['rose','waterfall','waffle','bump','marimekko','dumbbell','bar-chart-race','circle-packing'].includes(kind), transparent: true, dark: false, direction: kind==='calendar-heatmap'?'rtl':'ltr', digits: 'fa', decimals: 1,
+    opacity: .87, strokeWidth: 1, showLegend: true, showLabels: true, showGrid: ['upset','ternary','rose','animated-bubble'].includes(kind),
+    showAxes: true, showValues: ['pictogram','upset','rose','waterfall','waffle','bump','marimekko','dumbbell','bar-chart-race','circle-packing'].includes(kind), transparent: true, dark: false, direction: ['pictogram','upset','calendar-heatmap'].includes(kind)?'rtl':'ltr', digits: 'fa', decimals: 1,
     curve: kind === 'streamgraph' ? 'basis' : 'monotone', offset: 'wiggle', order: 'inside-out', normalize: false,
     bandwidth: 0, overlap: 1.65, densityScale: 'shared', ridgeSort: 'input', showMedian: false,
     innerRadius: kind==='rose'?.12:.2, rotation: 0, ringGap: 1.5, sunSort: 'input', labelMode: 'horizontal', valueMode: 'percent', focusPath: '',
@@ -110,10 +118,14 @@ export function defaults(kind: Kind): Settings {
     calendarView:'year',calendarYear:'',calendarMonth:1,calendarWeekStart:'6',calendarColumns:4,calendarGap:2,calendarCellText:'day',calendarWeekend:false,
     ternaryA:'مواد اولیه',ternaryB:'نیروی کار',ternaryC:'سایر هزینه‌ها',ternaryAColor:'#168879',ternaryBColor:'#4d8cb5',ternaryCColor:'#a7752b',ternaryNormalize:true,ternaryOrder:'abc',ternaryGridStep:20,ternarySizeMode:'uniform',ternaryLabels:'auto',
     bubbleX:'درآمد سرانه',bubbleY:'امید به زندگی',bubbleXScale:'linear',bubbleYScale:'linear',bubbleRadius:34,bubbleLabels:'auto',bubbleTrails:false,roseGap:2,roseSort:'input',roseLabels:'outside',
+    pictogramAutoUnit:true,pictogramUnit:2,pictogramIcon:'person',pictogramColumns:10,pictogramPanels:2,pictogramSize:36,pictogramGap:4,pictogramSort:'input',pictogramEmpty:true,pictogramEmptyColor:'#dce7e2',pictogramIcons:'{}',
+    upsetSort:'size',upsetSetSort:'input',upsetTopN:20,upsetMinSize:0,upsetMinDegree:0,upsetMaxDegree:12,upsetShowEmpty:true,upsetBarColor:'#168879',upsetInactiveColor:'#dce1e4',upsetDotRadius:6,upsetBarGap:.25,
     packSort:'value',packPadding:5,packLabels:'leaves',showContainers:true
   };
 }
 export function sampleRows(kind: Kind, alternative = false): Row[] {
+  if(kind==='pictogram')return pictogramSamples(alternative);
+  if(kind==='upset')return upSetSamples(alternative);
   if(kind==='animated-bubble')return bubbleSamples(alternative);
   if(kind==='rose')return roseSamples(alternative);
   if(kind==='calendar-heatmap')return calendarSamples(alternative);
@@ -138,8 +150,10 @@ export function sampleRows(kind: Kind, alternative = false): Row[] {
     return { group, x: String(Number((Math.max(.5, 14 + g * 5 + normal * (3 + g * .7) + (i % 7 === 0 ? 10 : 0))).toFixed(2))), value: 1 };
   }));
 }
-export function initial(kind: Kind): Project { return { version: 1, kind, rows: sampleRows(kind), settings: defaults(kind), fonts: [], colors: {},...(kind==='bar-chart-race'?{logos:{}}:{}),...(kind==='network'?{nodes:networkSamples().nodes}:{}) }; }
+export function initial(kind: Kind): Project { return { version: 1, kind, rows: sampleRows(kind), settings: defaults(kind), fonts: [], colors: {},...(kind==='pictogram'?{icons:{}}:{}),...(kind==='bar-chart-race'?{logos:{}}:{}),...(kind==='network'?{nodes:networkSamples().nodes}:{}) }; }
 export function validateRows(input: unknown, kind: Kind): Row[] {
+  if(kind==='pictogram')return validatePictogramRows(input,numberValue);
+  if(kind==='upset')return validateUpSetRows(input,numberValue);
   if(kind==='animated-bubble')return validateBubbleRows(input,numberValue);
   if(kind==='rose')return validateRoseRows(input,numberValue);
   if(kind==='calendar-heatmap')return validateCalendarRows(input,numberValue);
@@ -174,6 +188,7 @@ export function validateRows(input: unknown, kind: Kind): Row[] {
   return rows;
 }
 const numericRanges: Partial<Record<keyof Settings, [number, number]>> = {
+  pictogramUnit:[1e-6,1e12],pictogramColumns:[2,30],pictogramPanels:[1,3],pictogramSize:[12,64],pictogramGap:[0,12],upsetTopN:[1,60],upsetMinSize:[0,1e12],upsetMinDegree:[0,12],upsetMaxDegree:[0,12],upsetDotRadius:[3,10],upsetBarGap:[.05,.6],
   bubbleRadius:[8,60],roseGap:[0,10],
   width: [600,2400], height: [400,1800], titleSize: [14,60], subtitleSize: [10,32], fontSize: [9,28], legendSize: [9,24],
   opacity: [.1,1], strokeWidth: [0,4], decimals: [0,3], bandwidth: [0,1e12], overlap: [.5,4],
@@ -192,6 +207,12 @@ export function parseProject(input: unknown, kind: Kind): Project {
     const n = Number(target[key]);
     target[key] = Number.isFinite(n) ? Math.max(limits[0], Math.min(limits[1], n)) : (defaults(kind) as unknown as Record<string, unknown>)[key];
   }
+  for(const key of ['pictogramColumns','pictogramPanels','upsetTopN','upsetMinDegree','upsetMaxDegree'] as const)settings[key]=Math.round(settings[key]);
+  settings.pictogramIcons=JSON.stringify(iconChoices(settings.pictogramIcons));
+  if(!Object.hasOwn(symbols,settings.pictogramIcon))settings.pictogramIcon='person';
+  const setChoices:Partial<Record<keyof Settings,string[]>>={pictogramSort:['input','value','name'],upsetSort:['size','degree','input'],upsetSetSort:['input','size','name']};
+  for(const [key,values] of Object.entries(setChoices))if(!values.includes(String(target[key])))target[key]=(defaults(kind) as unknown as Record<string,unknown>)[key];
+  for(const key of ['pictogramEmptyColor','upsetBarColor','upsetInactiveColor'] as const)if(!hex(settings[key]))settings[key]=defaults(kind)[key];
   settings.width = Math.round(settings.width); settings.height = Math.round(settings.height); settings.decimals = Math.round(settings.decimals);
   settings.waffleCells=Math.round(settings.waffleCells);settings.waffleColumns=Math.round(settings.waffleColumns);settings.slotsPerTurn=Math.round(settings.slotsPerTurn);settings.raceTopN=Math.round(settings.raceTopN);
   for (const key of ['title','subtitle','unit'] as const) settings[key] = settings[key].slice(0, key === 'subtitle' ? 180 : 100);
@@ -238,6 +259,8 @@ export function parseProject(input: unknown, kind: Kind): Project {
   const rows=validateRows(p.rows,kind);if(kind==='bump'||kind==='beeswarm')validateComparisonData(rows,kind,settings);
   if(kind==='marimekko'||kind==='dumbbell')validateBusinessData(rows,kind,settings);
   if(kind==='animated-bubble'){validateBubbleSettings(rows,settings);settings.racePosition=Math.min(settings.racePosition,bubbleTable(rows).periods.length-1);}
+  if(kind==='pictogram')pictogramParts(rows,settings);
+  if(kind==='upset')upSetTable(rows,settings);
   if(kind==='ternary')validateTernarySettings(rows,settings);
   if(kind==='calendar-heatmap'&&!settings.autoDomain&&settings.domainMin>=settings.domainMax)throw Error('کمینهٔ رنگ باید از بیشینه کوچک‌تر باشد.');
   if(kind==='parallel-coordinates'){
@@ -247,9 +270,10 @@ export function parseProject(input: unknown, kind: Kind): Project {
   if(kind==='bar-chart-race')settings.racePosition=Math.min(settings.racePosition,raceTable(rows,settings.raceMissing).periods.length-1);
   const nodes=kind==='network'?validateNodes(p.nodes,numberValue):undefined;
   if(kind==='network'){const graph=graphTable(rows,nodes,settings.networkDirected);if(!graph.nodes.some(n=>n.id===settings.networkFocus))settings.networkFocus='';}
-  return { version:1, kind, rows, settings, fonts, colors,...(kind==='bar-chart-race'?{logos:parseLogos(p.logos)}:{}),...(kind==='network'?{nodes}:{}) };
+  return { version:1, kind, rows, settings, fonts, colors,...(kind==='pictogram'?{icons:parseSymbols(p.icons)}:{}),...(kind==='bar-chart-race'?{logos:parseLogos(p.logos)}:{}),...(kind==='network'?{nodes}:{}) };
 }
 export function colorFor(project: Project, group: string): string {
+  if(project.kind==='upset'){const names=upSetSets(project.rows);return Object.hasOwn(project.colors,group)?project.colors[group]:palettes[project.settings.palette][Math.max(0,names.indexOf(group))%palettes[project.settings.palette].length];}
   if(project.kind==='waterfall'){const index=waterfallColors.indexOf(group),indices=[0,5,4,2];return Object.hasOwn(project.colors,group)?project.colors[group]:palettes[project.settings.palette][indices[Math.max(0,index)]%palettes[project.settings.palette].length];}
   if(project.kind==='network'){const groups=[...new Set(graphTable(project.rows,project.nodes).nodes.map(n=>n.group))];return Object.hasOwn(project.colors,group)?project.colors[group]:palettes[project.settings.palette][Math.max(0,groups.indexOf(group))%palettes[project.settings.palette].length];}
   if(project.kind==='dumbbell')return Object.hasOwn(project.colors,group)?project.colors[group]:palettes[project.settings.palette][group==='second'?2:0];

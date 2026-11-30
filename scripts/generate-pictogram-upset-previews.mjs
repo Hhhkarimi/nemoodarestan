@@ -1,0 +1,7 @@
+import {writeFile} from 'node:fs/promises';import {resolve} from 'node:path';import {initial,colorFor} from '../shared/series/model.ts';import {pictogramParts} from '../shared/pictogram/math.ts';import {symbols} from '../shared/pictogram/icons.ts';import {upSetTable} from '../shared/upset/math.ts';import {root} from './run.mjs';
+const wrap=c=>`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 324">${c}</svg>`;
+const p=initial('pictogram'),parts=pictogramParts(p.rows,p.settings).parts;
+await writeFile(resolve(root,'public/previews/pictogram.svg'),wrap(parts.map((part,i)=>part.fills.map((fill,j)=>{const x=25+(i%2)*300+j%10*25,y=14+Math.floor(i/2)*160+Math.floor(j/10)*27;return `<g transform="translate(${x} ${y}) scale(.85)"><path d="${symbols.person.asset.paths[0].d}" fill="${colorFor(p,part.row.group)}" opacity="${fill}"/></g>`;}).join('')).join('')));
+const u=initial('upset'),t=upSetTable(u.rows,u.settings),max=Math.max(...t.visible.map(v=>v.value));
+await writeFile(resolve(root,'public/previews/upset.svg'),wrap(t.visible.map((v,i)=>{const x=85+i*37,y=140-v.value/max*120;return `<rect x="${x-10}" y="${y}" width="20" height="${140-y}" fill="#168879"/>${v.members.length>1?`<path d="M${x} ${170+t.sets.indexOf(v.members[0])*35}V${170+t.sets.indexOf(v.members.at(-1))*35}" stroke="#168879" stroke-width="2"/>`:''}${t.sets.map((name,j)=>`<circle cx="${x}" cy="${170+j*35}" r="5" fill="${v.members.includes(name)?colorFor(u,name):'#dce1e4'}"/>`).join('')}`;}).join('')));
+console.log('Pictogram and UpSet previews generated from studio samples.');

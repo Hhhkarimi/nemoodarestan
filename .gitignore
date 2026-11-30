@@ -6,4 +6,5 @@ dist/
 *.tsbuildinfo
 work/
 coverage/
+outputs/browser-qa/
 .DS_Store

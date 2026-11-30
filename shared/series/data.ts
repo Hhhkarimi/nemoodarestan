@@ -1,3 +1,4 @@
+import {upSetMatrix} from '../upset/data.ts';
 import {bubbleMatrix} from '../bubble/data.ts';
 import {roseMatrix} from '../rose/data.ts';
 import {calendarMatrix} from '../calendar/data.ts';
@@ -15,6 +16,8 @@ import {motionMatrix} from '../motion/data.ts';
 const normalize=(value:unknown):string=>String(value??'').trim().replace(/^\uFEFF/,'').replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/[\s\u200c_-]/g,'').toLowerCase();
 const aliases={group:['گروه','دسته','group','category','series','تیم'],x:['دوره','زمان','تاریخ','period','time','date','x'],value:['مقدار','مشاهده','value','amount','observation'],weight:['وزن','فراوانی','تعداد','weight','count','frequency']};
 export function parseMatrix(matrix: unknown[][], kind: Kind): Row[] {
+  if(kind==='upset')return upSetMatrix(matrix);
+  if(kind==='pictogram')return validateRows(roseMatrix(matrix),kind);
   if(kind==='animated-bubble')return bubbleMatrix(matrix);
   if(kind==='rose')return roseMatrix(matrix);
   if(kind==='calendar-heatmap')return calendarMatrix(matrix);
@@ -53,6 +56,8 @@ export function parseText(text: string, kind: Kind): Row[] {
     if((kind==='sunburst'||kind==='circle-packing')&&parsed&&typeof parsed==='object'&&!Array.isArray(parsed)&&'name' in parsed)return treeRows(parsed);
     const rows=Array.isArray(parsed)?parsed:(parsed&&typeof parsed==='object'&&'rows' in parsed?(parsed as {rows:unknown}).rows:undefined);
     if(!Array.isArray(rows))throw Error('JSON باید آرایه‌ای از ردیف‌ها باشد.');
+    if(kind==='pictogram')return validateRows(rows,kind);
+    if(kind==='upset'&&rows.every(r=>r&&typeof r==='object'&&('sets' in r||'x' in r)))return validateRows(rows,kind);
     if(kind==='animated-bubble'||kind==='rose'||kind==='calendar-heatmap'||kind==='waterfall')return validateRows(rows,kind);
     if(rows.every(row=>row&&typeof row==='object'&&'x' in row&&'group' in row&&'value' in row))return validateRows(rows,kind);
     const keys=[...new Set(rows.flatMap(row=>row&&typeof row==='object'?Object.keys(row):[]))];
@@ -63,7 +68,7 @@ export function parseText(text: string, kind: Kind): Row[] {
   return parseMatrix(parsed.data,kind);
 }
 export function dataCSV(rows: Row[], kind: Kind,settings?:Partial<Settings>,nodes?:NetworkNode[]): string {
-  if(kind==='animated-bubble'||kind==='rose'||kind==='calendar-heatmap'||kind==='ternary')return Papa.unparse(dataMatrix(rows,kind,settings));
+  if(kind==='pictogram'||kind==='upset'||kind==='animated-bubble'||kind==='rose'||kind==='calendar-heatmap'||kind==='ternary')return Papa.unparse(dataMatrix(rows,kind,settings));
   if(kind==='network'||kind==='waterfall')return Papa.unparse(dataMatrix(rows,kind,settings,nodes));
   if(kind==='waffle'||kind==='parallel-coordinates')return Papa.unparse(dataMatrix(rows,kind,settings));
   if(kind==='bar-chart-race'||kind==='circle-packing')return Papa.unparse(dataMatrix(rows,kind,settings));
@@ -73,6 +78,8 @@ export function dataCSV(rows: Row[], kind: Kind,settings?:Partial<Settings>,node
   return kind==='streamgraph'?Papa.unparse([['دوره','گروه','مقدار'],...rows.map(r=>[r.x,r.group,r.value])]):Papa.unparse([['گروه','مقدار','وزن'],...rows.map(r=>[r.group,r.x,r.value])]);
 }
 export function dataMatrix(rows:Row[],kind:Kind,settings?:Partial<Settings>,nodes?:NetworkNode[]):(string|number)[][]{
+  if(kind==='pictogram')return [['گروه','مقدار'],...rows.map(r=>[r.group,r.value])];
+  if(kind==='upset')return [['مجموعه‌ها','تعداد'],...rows.map(r=>[r.x,r.value])];
   if(kind==='animated-bubble')return [['نام','گروه','دوره','X','Y','اندازه'],...rows.map(r=>[r.x,r.group,r.axis!,r.value,r.second!,r.size??1])];
   if(kind==='rose')return [['گروه','مقدار'],...rows.map(r=>[r.group,r.value])];
   if(kind==='calendar-heatmap')return [['تاریخ','مقدار'],...rows.map(r=>[r.x,r.value])];

@@ -663,5 +663,63 @@
     ],
     "entry": "/studios/rose/index.html",
     "preview": "/previews/rose.svg"
+  },
+  {
+    "id": "pictogram",
+    "title": "تصویری",
+    "englishTitle": "Pictogram / Isotype",
+    "category": "comparison",
+    "categoryLabel": "مقایسه",
+    "useCase": "مقدارها را با آیکون روایت کنید",
+    "description": "آدمک، خانه یا SVG دلخواه؛ مقدار هر دسته را با آیکون‌های هم‌ارزش، سهم کسری و رنگ‌های دلخواه نشان دهید.",
+    "tags": [
+      "تصویری",
+      "آیکون",
+      "آدمک",
+      "اینفوگرافیک",
+      "pictogram",
+      "isotype"
+    ],
+    "formats": [
+      "SVG",
+      "PNG",
+      "JPG"
+    ],
+    "inputs": "Excel، CSV، JSON و ورود دستی",
+    "directory": "apps/pictogram",
+    "buildArgs": [
+      "--base=/studios/pictogram/"
+    ],
+    "entry": "/studios/pictogram/index.html",
+    "preview": "/previews/pictogram.svg"
+  },
+  {
+    "id": "upset",
+    "title": "اشتراک مجموعه‌ها",
+    "englishTitle": "UpSet Plot",
+    "category": "comparison",
+    "categoryLabel": "مقایسه",
+    "useCase": "هم‌پوشانی چند مجموعه را مقایسه کنید",
+    "description": "ماتریس عضویت و میله‌های تعداد؛ اشتراک دقیق گروه‌ها، مخاطبان یا مهارت‌ها را با فیلتر و مرتب‌سازی کشف کنید.",
+    "tags": [
+      "اشتراک",
+      "مجموعه",
+      "هم‌پوشانی",
+      "عضویت",
+      "upset",
+      "intersection"
+    ],
+    "formats": [
+      "SVG",
+      "PNG",
+      "JPG"
+    ],
+    "inputs": "Excel، CSV، JSON و ورود دستی",
+    "directory": "apps/upset",
+    "buildArgs": [
+      "--base=/studios/upset/"
+    ],
+    "entry": "/studios/upset/index.html",
+    "preview": "/previews/upset.svg"
   }
 ]
