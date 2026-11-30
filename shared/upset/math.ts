@@ -11,7 +11,7 @@ export function validateUpSetRows(input:unknown,num:(v:unknown)=>number):Row[]{
 }
 export function upSetSets(rows:Row[]):string[]{return [...new Set(rows.flatMap(r=>members(r.x)))];}
 export function upSetScale(peak:number):{max:number;ticks:number[]}{
-  const value=peak>0?peak:1,raw=value/4,power=10**Math.floor(Math.log10(raw)),fraction=raw/power,step=([1,2,2.5,5,10].find(v=>v>=fraction)??10)*power,max=Math.ceil(value/step)*step;
+  const value=peak>0?peak:1,raw=value/4,power=10**Math.floor(Math.log10(raw)),fraction=raw/power,step=([1,2,2.5,5,10].find(v=>v>=fraction)??10)*power,max=Number((Math.ceil(value/step)*step).toPrecision(12));
   return {max,ticks:Array.from({length:Math.round(max/step)+1},(_,i)=>Number((i*step).toPrecision(12)))};
 }
 export interface Intersection{key:string;members:string[];value:number;degree:number;index:number}
@@ -24,3 +24,4 @@ export function upSetTable(rows:Row[],s:Settings):{sets:string[];totals:Map<stri
   const visible=eligible.slice(0,s.upsetTopN);return {sets,totals,all,visible,total,omitted:all.length-visible.length};
 }
 export function upSetSamples(alternative=false):Row[]{const sets=alternative?['ریاضی','برنامه‌نویسی','طراحی','تحلیل داده']:['اینستاگرام','تلگرام','یوتیوب','لینکدین'];return [[0],[1],[2],[3],[0,1],[0,2],[1,2],[0,1,2],[0,3],[1,3],[0,1,3],[0,1,2,3],[]].map((indices,i)=>({x:indices.length?indices.map(j=>sets[j]).join(' | '):noSets,group:'اشتراک',value:[110,85,68,42,135,64,56,92,35,28,45,22,53][i]}));}
+
