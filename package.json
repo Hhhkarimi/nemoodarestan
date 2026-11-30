@@ -17,7 +17,8 @@
     "check": "tsc --noEmit && npm test",
     "build:portable": "node scripts/build-portable.mjs",
     "previews": "node scripts/generate-previews.mjs && node scripts/generate-series-previews.mjs && node scripts/generate-radial-previews.mjs && node scripts/generate-comparison-previews.mjs && node scripts/generate-business-previews.mjs && node scripts/generate-motion-previews.mjs && node scripts/generate-multivariate-previews.mjs && node scripts/generate-network-waterfall-previews.mjs && node scripts/generate-calendar-ternary-previews.mjs && node scripts/generate-bubble-rose-previews.mjs && node scripts/generate-pictogram-upset-previews.mjs",
-    "verify:new-studios": "node scripts/verify-new-studios.mjs"
+    "verify:new-studios": "node scripts/verify-new-studios.mjs",
+    "verify:production": "node scripts/verify-production-studios.mjs"
   },
   "devDependencies": {
     "@types/d3-hierarchy": "3.1.7",
