@@ -10,6 +10,10 @@ export function validateUpSetRows(input:unknown,num:(v:unknown)=>number):Row[]{
   const sets=new Set(rows.flatMap(r=>members(r.x)));if(sets.size<2||sets.size>12)throw Error('بین ۲ تا ۱۲ مجموعهٔ متفاوت لازم است.');if(!rows.some(r=>r.value>0))throw Error('حداقل یک تعداد مثبت لازم است.');return rows;
 }
 export function upSetSets(rows:Row[]):string[]{return [...new Set(rows.flatMap(r=>members(r.x)))];}
+export function upSetScale(peak:number):{max:number;ticks:number[]}{
+  const value=peak>0?peak:1,raw=value/4,power=10**Math.floor(Math.log10(raw)),fraction=raw/power,step=([1,2,2.5,5,10].find(v=>v>=fraction)??10)*power,max=Math.ceil(value/step)*step;
+  return {max,ticks:Array.from({length:Math.round(max/step)+1},(_,i)=>Number((i*step).toPrecision(12)))};
+}
 export interface Intersection{key:string;members:string[];value:number;degree:number;index:number}
 export function upSetTable(rows:Row[],s:Settings):{sets:string[];totals:Map<string,number>;all:Intersection[];visible:Intersection[];total:number;omitted:number}{
   if(s.upsetMinDegree>s.upsetMaxDegree)throw Error('کمینهٔ تعداد مجموعه‌ها باید از بیشینه بیشتر نباشد.');
